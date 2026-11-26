@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url } from '@/lib/url';
+interface Props { project: CollectionEntry<'projects'>; size?: 'lg' | 'md'; i?: number }
+const { project, size = 'md', i = 0 } = Astro.props;
+const p = project.data;
+const kindLabel = { product: 'Personal product', work: 'At work', academic: 'Academic' }[p.kind];
+---
+<a href={url(`/projects/${project.id}`)} class:list={['card group flex flex-col p-6 sm:p-7', size === 'lg' && 'md:col-span-2']} data-reveal style={`--d:${i}`}>
+  <div class="flex items-center justify-between gap-3">
+    <span class="flex items-center gap-2">
+      <span class="eyebrow">{kindLabel} · {p.period}</span>
+      {p.live && <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] tracking-wider text-emerald-600 uppercase dark:text-emerald-400">● Live</span>}
+    </span>
+    <span class="grid size-8 shrink-0 place-items-center rounded-full border border-line text-muted transition-all group-hover:-rotate-45 group-hover:border-accent group-hover:bg-accent group-hover:text-accent-fg" aria-hidden="true">→</span>
+  </div>
+  <h3 class:list={['display mt-6', size === 'lg' ? 'text-4xl sm:text-5xl' : 'text-3xl']} transition:name={`project-${project.id}`}>{p.title}</h3>
+  <p class="mt-3 max-w-xl text-muted">{p.tagline}</p>
+  {p.metrics.length > 0 && (
+    <dl class="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
+      {p.metrics.slice(0, 3).map((m) => (
+        <div>
+          <dt class="display text-2xl text-accent">{m.value}</dt>
+          <dd class="mt-1 text-xs leading-snug text-faint">{m.label}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+  <div class="mt-auto flex flex-wrap gap-1.5 pt-6">
+    {p.stack.slice(0, size === 'lg' ? 7 : 4).map((s) => <span class="chip">{s}</span>)}
+  </div>
+</a>

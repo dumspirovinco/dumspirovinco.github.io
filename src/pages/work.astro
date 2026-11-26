@@ -1,0 +1,44 @@
+---
+import Base from '@/layouts/Base.astro';
+import ExperienceList from '@/components/ExperienceList.astro';
+import { profile, education, achievements } from '@/data/profile';
+import { roles } from '@/data/roles';
+import { url } from '@/lib/url';
+---
+
+<Base title="Work" description={`${profile.name}'s full work experience at ${profile.company}: APIs, billing, gateways, security.`}>
+  <section class="container-page pt-16 sm:pt-24">
+    <p class="eyebrow" data-reveal>Experience</p>
+    <h1 class="display mt-4 max-w-4xl text-5xl sm:text-7xl" data-reveal style="--d:1">The full <em class="text-accent">record.</em></h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted" data-reveal style="--d:2">Everything I've shipped, project by project. Hiring for something specific? Filter by role:</p>
+    <div class="mt-6 flex flex-wrap gap-2" data-reveal style="--d:3">
+      {roles.map((r) => <a href={url(`/roles/${r.id}`)} class="chip transition-colors hover:border-accent hover:text-accent">{r.label} →</a>)}
+    </div>
+  </section>
+
+  <section class="container-page pt-20">
+    <ExperienceList />
+  </section>
+
+  <section class="container-page grid gap-4 pt-24 md:grid-cols-2">
+    <div class="card p-7" data-reveal>
+      <p class="eyebrow mb-5">Education</p>
+      <ul class="grid gap-4">
+        {education.map((e) => (
+          <li class="flex items-baseline justify-between gap-4">
+            <span><span class="font-medium">{e.school}</span><br /><span class="text-sm text-muted">{e.degree}</span></span>
+            <span class="shrink-0 font-mono text-sm text-accent">{e.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="card p-7" data-reveal style="--d:1">
+      <p class="eyebrow mb-5">Leadership & achievements</p>
+      <ul class="grid gap-3">
+        {achievements.map((a) => (
+          <li class="flex gap-3 text-muted"><span class="mt-[0.7em] h-px w-3 shrink-0 bg-accent" aria-hidden="true" />{a}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>

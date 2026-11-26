@@ -1,0 +1,69 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import { url, fmtDate, readingTime } from '@/lib/url';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
+const [first, ...rest] = posts;
+---
+
+<Base title="Blog" description="Notes on backend engineering, API gateways, billing, security, and life, by Aman Kashyap.">
+  <section class="container-page pt-16 sm:pt-24">
+    <p class="eyebrow" data-reveal>Blog</p>
+    <h1 class="display mt-4 max-w-4xl text-5xl sm:text-7xl" data-reveal style="--d:1">Notes from the <em class="text-accent">workbench.</em></h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted" data-reveal style="--d:2">Backend engineering, API gateways, billing systems, security, and whatever I'm learning. Subscribe via <a class="link-u text-accent" href={url('/rss.xml')}>RSS</a>.</p>
+
+    {tags.length > 0 && (
+      <div class="mt-8 flex flex-wrap gap-2" data-reveal style="--d:3" data-tag-filter>
+        <button type="button" class="chip aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-bg" aria-pressed="true" data-tag="">All</button>
+        {tags.map((t) => <button type="button" class="chip aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-bg" aria-pressed="false" data-tag={t}>#{t}</button>)}
+      </div>
+    )}
+  </section>
+
+  <section class="container-page pt-14">
+    {posts.length === 0 && <p class="text-muted">No posts yet. Soon.</p>}
+    {first && (
+      <a href={url(`/blog/${first.id}`)} class="card group mb-6 grid overflow-hidden md:grid-cols-2" data-reveal data-tags={first.data.tags.join(' ')}>
+        {first.data.cover && <Image src={first.data.cover} alt={first.data.coverAlt ?? ''} widths={[600, 1000]} sizes="(min-width:768px) 50vw, 100vw" class="aspect-[16/10] h-full w-full object-cover" />}
+        <div class="flex flex-col p-7 sm:p-10">
+          <p class="eyebrow">Latest · {fmtDate(first.data.date)} · {readingTime(first.body)} min read</p>
+          <h2 class="display mt-4 text-3xl transition-colors group-hover:text-accent sm:text-4xl" transition:name={`post-${first.id}`}>{first.data.title}</h2>
+          <p class="mt-4 text-muted">{first.data.description}</p>
+          <div class="mt-auto flex flex-wrap gap-1.5 pt-6">{first.data.tags.map((t) => <span class="chip">#{t}</span>)}</div>
+        </div>
+      </a>
+    )}
+    <ul class="divide-y divide-line border-y border-line">
+      {rest.map((p) => (
+        <li data-reveal data-tags={p.data.tags.join(' ')}>
+          <a href={url(`/blog/${p.id}`)} class="group grid gap-2 py-7 sm:grid-cols-[9rem_1fr]">
+            <time class="font-mono text-xs text-faint" datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time>
+            <div>
+              <h2 class="text-xl font-semibold transition-colors group-hover:text-accent" transition:name={`post-${p.id}`}>{p.data.title}</h2>
+              <p class="mt-1.5 text-muted">{p.data.description}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<script>
+  function initFilter() {
+    const bar = document.querySelector('[data-tag-filter]');
+    if (!bar) return;
+    const btns = [...bar.querySelectorAll<HTMLButtonElement>('[data-tag]')];
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const tag = b.dataset.tag!;
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll<HTMLElement>('[data-tags]').forEach((el) => {
+        el.hidden = !!tag && !el.dataset.tags!.split(' ').includes(tag);
+      });
+    }));
+  }
+  document.addEventListener('astro:page-load', initFilter);
+</script>

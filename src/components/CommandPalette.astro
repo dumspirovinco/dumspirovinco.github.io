@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import { roles } from '@/data/roles';
+import { profile } from '@/data/profile';
+import { url } from '@/lib/url';
+
+const [posts, memories, projects] = await Promise.all([
+  getCollection('blog', ({ data }) => !data.draft),
+  getCollection('life', ({ data }) => !data.draft),
+  getCollection('projects'),
+]);
+
+const items = [
+  { group: 'Pages', label: 'Home', href: url('/') },
+  { group: 'Pages', label: 'Work experience', href: url('/work') },
+  { group: 'Pages', label: 'Projects', href: url('/projects') },
+  { group: 'Pages', label: 'Blog', href: url('/blog') },
+  { group: 'Pages', label: 'Life & memories', href: url('/life') },
+  { group: 'Pages', label: 'About & contact', href: url('/about') },
+  ...roles.map((r) => ({ group: 'View me as…', label: r.title, href: url(`/roles/${r.id}`) })),
+  ...projects.sort((a, b) => a.data.order - b.data.order).map((p) => ({ group: 'Projects', label: p.data.title, hint: p.data.tagline, href: url(`/projects/${p.id}`) })),
+  ...projects.filter((p) => p.data.live).map((p) => ({ group: 'Live apps', label: `Open ${p.data.title} (live)`, href: p.data.live! })),
+  ...posts.map((p) => ({ group: 'Blog', label: p.data.title, href: url(`/blog/${p.id}`) })),
+  ...memories.map((m) => ({ group: 'Life', label: m.data.title, href: url(`/life/${m.id}`) })),
+  { group: 'Contact', label: `Email ${profile.email}`, href: `mailto:${profile.email}` },
+  { group: 'Contact', label: `WhatsApp ${profile.phone}`, href: profile.whatsapp },
+  { group: 'Contact', label: `Call ${profile.phone}`, href: profile.phoneHref },
+  { group: 'Contact', label: 'LinkedIn', href: profile.links.linkedin },
+  { group: 'Contact', label: 'GitHub', href: profile.links.github },
+];
+---
+
+<dialog id="cmdk" class="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-elev p-0 text-fg shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm" aria-label="Quick search">
+  <div class="flex items-center gap-3 border-b border-line px-4">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-faint" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="cmdk-input" type="text" placeholder="Jump to a page, role, project, post…" class="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-faint" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cmdk-list" />
+    <kbd class="font-mono text-[10px] text-faint">ESC</kbd>
+  </div>
+  <ul id="cmdk-list" role="listbox" class="max-h-[50vh] overflow-y-auto p-2" data-items={JSON.stringify(items)}></ul>
+</dialog>
+
+<script>
+  type Item = { group: string; label: string; hint?: string; href: string };
+
+  function setup() {
+    const dlg = document.getElementById('cmdk') as HTMLDialogElement | null;
+    const input = document.getElementById('cmdk-input') as HTMLInputElement | null;
+    const list = document.getElementById('cmdk-list');
+    if (!dlg || !input || !list) return;
+    const items: Item[] = JSON.parse(list.dataset.items || '[]');
+    let active = 0;
+    let shown: Item[] = items;
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const render = () => {
+      const q = input.value.trim().toLowerCase();
+      shown = q ? items.filter((i) => (i.label + ' ' + (i.hint ?? '') + ' ' + i.group).toLowerCase().includes(q)) : items;
+      active = Math.min(active, Math.max(0, shown.length - 1));
+      let last = '';
+      list.innerHTML = shown.length
+        ? shown.map((i, n) => {
+            const head = i.group !== last ? `<li class="px-3 pt-3 pb-1 font-mono text-[10px] uppercase tracking-widest text-faint">${esc((last = i.group))}</li>` : '';
+            return `${head}<li role="option" aria-selected="${n === active}"><a href="${esc(i.href)}" data-n="${n}" class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm ${n === active ? 'bg-accent-soft text-accent' : ''}"><span>${esc(i.label)}</span>${n === active ? '<span class="text-xs">↵</span>' : ''}</a></li>`;
+          }).join('')
+        : '<li class="px-3 py-8 text-center text-sm text-faint">Nothing found.</li>';
+      list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    };
+    const open = () => { input.value = ''; active = 0; render(); dlg.showModal(); input.focus(); };
+
+    document.querySelectorAll('[data-cmdk-open]').forEach((b) => b.addEventListener('click', open));
+    input.oninput = () => { active = 0; render(); };
+    input.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { active = (active + 1) % Math.max(1, shown.length); render(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { active = (active - 1 + shown.length) % Math.max(1, shown.length); render(); e.preventDefault(); }
+      if (e.key === 'Enter' && shown[active]) { (list.querySelector(`[data-n="${active}"]`) as HTMLAnchorElement)?.click(); dlg.close(); }
+    };
+    list.onclick = (e) => { if ((e.target as HTMLElement).closest('a')) dlg.close(); };
+    dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+
+    // Global shortcut, bound once per document lifetime.
+    const w = window as any;
+    if (!w.__cmdkBound) {
+      w.__cmdkBound = true;
+      window.addEventListener('keydown', (e) => {
+        const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
+        if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+          e.preventDefault();
+          (document.querySelector('[data-cmdk-open]') as HTMLElement)?.click();
+        }
+      });
+    }
+  }
+  document.addEventListener('astro:page-load', setup);
+</script>

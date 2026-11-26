@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import { profile, education, achievements } from '@/data/profile';
+import { url } from '@/lib/url';
+import portrait from '@/assets/portrait.jpg';
+
+const contacts = [
+  { label: 'Email', value: profile.email, href: `mailto:${profile.email}` },
+  { label: 'Phone', value: profile.phone, href: profile.phoneHref },
+  { label: 'WhatsApp', value: profile.phone, href: profile.whatsapp },
+  { label: 'LinkedIn', value: 'in/aman-kashyap2108', href: profile.links.linkedin },
+  { label: 'GitHub', value: 'Amkrit', href: profile.links.github },
+  { label: 'Projects', value: 'dumspirovinco', href: profile.links.githubProjects },
+];
+---
+
+<Base title="About" description={`About ${profile.name}: ${profile.headline}`}>
+  <section class="container-page grid gap-14 pt-16 sm:pt-24 lg:grid-cols-[1fr_1.3fr]">
+    <div data-reveal>
+      <div class="card overflow-hidden p-2 lg:sticky lg:top-24">
+        <Image src={portrait} alt={`Portrait of ${profile.name}`} widths={[400, 800]} sizes="(min-width:1024px) 35vw, 100vw" class="aspect-[4/5] w-full rounded-[0.9rem] object-cover" />
+      </div>
+    </div>
+    <div>
+      <p class="eyebrow" data-reveal>About</p>
+      <h1 class="display mt-4 text-5xl sm:text-7xl" data-reveal style="--d:1">Hi, I'm <em class="text-accent">Aman.</em></h1>
+      <div class="prose-ak mt-8" data-reveal style="--d:2">
+        <p>I'm a Software Development Engineer (SDE) at <strong>{profile.company}</strong>, where I build the backbone of a B2B KYC and identity-verification API platform: the APISIX gateway, the billing engine, finance tooling, and the security and compliance work around them.</p>
+        <p>I studied <strong>Aerospace Engineering at IIT Kanpur</strong> (with a minor in Philosophy). There I led the Autonomous Underwater Vehicle team, trained neural networks to stand in for CFD solvers, and spent far too many evenings on the cricket ground.</p>
+        <p>On my own time I build products like <a href={url('/projects/triad')}>TRIAD</a> and <a href={url('/projects/neeche')}>Neeche</a>. I like systems that are boring in production: billed once, never leaked, always tested.</p>
+        <blockquote><em>{profile.motto}</em>: {profile.mottoMeaning}.</blockquote>
+      </div>
+
+      <div class="mt-12 grid gap-3 sm:grid-cols-2" data-reveal>
+        {contacts.map((c) => (
+          <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener me" class="card group p-5">
+            <p class="eyebrow">{c.label}</p>
+            <p class="mt-1.5 truncate font-medium transition-colors group-hover:text-accent">{c.value}</p>
+          </a>
+        ))}
+      </div>
+
+      <div class="mt-14" data-reveal>
+        <p class="eyebrow mb-5">Education</p>
+        <ul class="divide-y divide-line border-y border-line">
+          {education.map((e) => (
+            <li class="flex items-baseline justify-between gap-4 py-4">
+              <span><span class="font-medium">{e.school}</span><br /><span class="text-sm text-muted">{e.degree}</span></span>
+              <span class="shrink-0 font-mono text-sm text-accent">{e.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="mt-14" data-reveal>
+        <p class="eyebrow mb-5">Leadership & achievements</p>
+        <ul class="grid gap-3">
+          {achievements.map((a) => <li class="flex gap-3 text-muted"><span class="mt-[0.7em] h-px w-3 shrink-0 bg-accent" aria-hidden="true" />{a}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,208 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import SectionHeading from '@/components/SectionHeading.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import LiveProjects from '@/components/LiveProjects.astro';
+import { profile, stats } from '@/data/profile';
+import { roles } from '@/data/roles';
+import { jobs } from '@/data/experience';
+import { url, md, fmtDate } from '@/lib/url';
+import { sortMemories } from '@/lib/life';
+import portrait from '@/assets/portrait.jpg';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const hasLive = projects.some((p) => !!p.data.live);
+const featured = projects.filter((p) => p.data.kind !== 'academic').slice(0, 3);
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) => +b.data.date - +a.data.date).slice(0, 3);
+const memories = sortMemories(await getCollection('life', ({ data }) => !data.draft)).sort((a, b) => Number(b.data.featured) - Number(a.data.featured)).slice(0, 4);
+
+const allBullets = jobs.flatMap((j) => j.projects.flatMap((p) => p.bullets.map((b) => ({ ...b, project: p.name }))));
+const roleHighlights = Object.fromEntries(roles.map((r) => [r.id, allBullets.filter((b) => b.roles.includes(r.id)).slice(0, 3)]));
+
+const tech = ['Python', 'Django', 'DRF', 'TypeScript', 'React', 'Next.js', 'PostgreSQL', 'Redis', 'Celery', 'Apache APISIX', 'Lua', 'AWS', 'Docker', 'Supabase', 'Tailwind CSS', 'LangChain', 'PyTorch', 'Claude API', 'Playwright', 'pgTAP'];
+---
+
+<Base>
+  <!-- ── Hero ─────────────────────────────────────────────────────────── -->
+  <section class="relative isolate overflow-hidden">
+    <div class="aurora" aria-hidden="true"></div>
+    <div class="container-page grid items-center gap-12 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.35fr_1fr] lg:pt-28">
+      <div>
+        <p class="chip mb-8" data-reveal>
+          <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span></span>
+          {profile.availability}
+        </p>
+        <h1 class="display text-[clamp(2.75rem,7.5vw,5.75rem)]" data-reveal style="--d:1">
+          I build the systems that turn <em class="text-accent">APIs</em> into businesses.
+        </h1>
+        <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted" data-reveal style="--d:2">{profile.intro}</p>
+        <div class="mt-9 flex flex-wrap gap-3" data-reveal style="--d:3">
+          <a href={url('/roles')} class="btn btn-primary">See my work for your role →</a>
+          {hasLive && <a href="#live" class="btn btn-ghost">Try my live apps</a>}
+          <a href={`mailto:${profile.email}`} class="btn btn-ghost">Get in touch</a>
+        </div>
+      </div>
+
+      <div class="relative mx-auto w-full max-w-sm lg:max-w-none" data-reveal style="--d:2">
+        <div class="card overflow-hidden p-2">
+          <Image src={portrait} alt={`Portrait of ${profile.name}`} widths={[400, 700]} sizes="(min-width:1024px) 30vw, 90vw" class="aspect-[4/5] w-full rounded-[0.9rem] object-cover" loading="eager" />
+        </div>
+        <div class="card absolute -bottom-6 -left-4 px-4 py-3 shadow-xl sm:-left-8">
+          <p class="eyebrow">Currently</p>
+          <p class="mt-1 text-sm font-medium">{profile.currentRole} @ {profile.company}</p>
+        </div>
+        <div class="card absolute -top-4 -right-3 px-4 py-3 shadow-xl sm:-right-6">
+          <p class="eyebrow">Alma mater</p>
+          <p class="mt-1 text-sm font-medium">IIT Kanpur · Aerospace</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tech marquee ──────────────────────────────────────────────────── -->
+  <div class="marquee border-y border-line py-4" aria-label="Technologies I use">
+    <div class="marquee-track gap-10 pr-10">
+      {[...tech, ...tech].map((t, i) => (
+        <span class="flex items-center gap-10 font-mono text-sm whitespace-nowrap text-faint" aria-hidden={i >= tech.length ? 'true' : undefined}>
+          {t}<span class="text-accent">✦</span>
+        </span>
+      ))}
+    </div>
+  </div>
+
+  <!-- ── Role switcher ─────────────────────────────────────────────────── -->
+  <section class="container-page pt-28">
+    <SectionHeading eyebrow="View me as" title="Hiring for a specific role? <em class='text-accent'>Pick a lens.</em>" intro="Same engineer, different emphasis. Each lens shows the work, skills and resume that matter for that role." />
+    <div class="card p-2 sm:p-3" data-reveal data-role-tabs>
+      <div class="flex gap-1 overflow-x-auto p-1" role="tablist" aria-label="Roles">
+        {roles.map((r, i) => (
+          <button type="button" role="tab" id={`tab-${r.id}`} aria-controls={`panel-${r.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
+            class="shrink-0 rounded-full px-4 py-2 text-sm text-muted transition-colors hover:text-fg aria-selected:bg-fg aria-selected:text-bg">
+            {r.label}
+          </button>
+        ))}
+      </div>
+      {roles.map((r, i) => (
+        <div role="tabpanel" id={`panel-${r.id}`} aria-labelledby={`tab-${r.id}`} hidden={i !== 0} class="grid gap-8 p-4 sm:p-6 lg:grid-cols-[1fr_1.4fr]">
+          <div>
+            <p class="eyebrow">{r.title}</p>
+            <p class="display mt-3 text-3xl">{r.pitch}</p>
+            <p class="mt-4 text-muted">{r.summary}</p>
+            <a href={url(`/roles/${r.id}`)} class="btn btn-primary mt-6">Open the {r.label} view →</a>
+          </div>
+          <ul class="grid content-start gap-3">
+            {roleHighlights[r.id].map((b) => (
+              <li class="rounded-2xl border border-line p-4">
+                <p class="eyebrow mb-1.5">{b.project}</p>
+                <p class="text-[0.95rem] leading-relaxed text-muted" set:html={md(b.text)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── Impact bento ──────────────────────────────────────────────────── -->
+  <section class="container-page pt-28">
+    <SectionHeading eyebrow="Impact" title="Numbers I can <em class='text-accent'>defend</em> in an interview." />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {stats.map((s, i) => (
+        <div class:list={['card flex flex-col justify-between p-6', i === 0 && 'lg:col-span-2 lg:row-span-2 lg:p-9']} data-reveal style={`--d:${i}`}>
+          <p class:list={['display text-accent', i === 0 ? 'text-7xl lg:text-9xl' : 'text-5xl']}>{s.value}</p>
+          <p class:list={['mt-6 text-muted', i === 0 && 'max-w-sm text-lg']}>{s.label}</p>
+        </div>
+      ))}
+      <div class="card flex flex-col justify-between p-6 sm:col-span-2 lg:col-span-1" data-reveal style="--d:4">
+        <p class="eyebrow">The through-line</p>
+        <p class="display mt-4 text-xl leading-snug">Gateway plugins → billing engine → finance invoicing → reports. I've owned every layer of API monetisation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Selected work ─────────────────────────────────────────────────── -->
+  <section class="container-page pt-28">
+    <SectionHeading eyebrow="Selected work" title="Things I've <em class='text-accent'>shipped</em>." href={url('/projects')} cta="All projects" />
+    <div class="grid gap-4 md:grid-cols-2">
+      {featured.map((p, i) => <ProjectCard project={p} size={i === 0 ? 'lg' : 'md'} i={i} />)}
+    </div>
+  </section>
+
+  <!-- ── Live projects ─────────────────────────────────────────────────── -->
+  {hasLive && (
+    <section id="live" class="container-page scroll-mt-20 pt-28">
+      <SectionHeading eyebrow="Try it live" title="Don't take my word for it. <em class='text-accent'>Click around.</em>" intro="These are running in production right now. Open one in a new tab." />
+      <LiveProjects />
+    </section>
+  )}
+
+  <!-- ── Writing + Life ────────────────────────────────────────────────── -->
+  <section class="container-page grid gap-16 pt-28 lg:grid-cols-2">
+    <div>
+      <SectionHeading eyebrow="Writing" title="From the <em class='text-accent'>blog</em>." href={url('/blog')} cta="All posts" />
+      <ul class="divide-y divide-line border-y border-line">
+        {posts.map((p) => (
+          <li data-reveal>
+            <a href={url(`/blog/${p.id}`)} class="group flex items-baseline justify-between gap-6 py-5">
+              <span class="text-lg font-medium transition-colors group-hover:text-accent">{p.data.title}</span>
+              <time class="shrink-0 font-mono text-xs text-faint" datetime={p.data.date.toISOString()}>{fmtDate(p.data.date, { month: 'short', year: 'numeric' })}</time>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <SectionHeading eyebrow="Life" title="Off the <em class='text-accent'>clock</em>." href={url('/life')} cta="All memories" />
+      <div class="grid grid-cols-2 gap-3">
+        {memories.map((m, i) => (
+          <a href={url(`/life/${m.id}`)} class="group relative overflow-hidden rounded-2xl border border-line" data-reveal style={`--d:${i}`}>
+            <Image src={m.data.cover} alt={m.data.coverAlt} widths={[360, 600]} sizes="(min-width:1024px) 20vw, 45vw" class="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-10 text-sm font-medium text-white">{m.data.title}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ───────────────────────────────────────────────────────────── -->
+  <section class="container-page pt-28">
+    <div class="card relative overflow-hidden p-8 text-center sm:p-16" data-reveal>
+      <div class="aurora !inset-0 !h-full opacity-60" aria-hidden="true"></div>
+      <p class="eyebrow">Let's talk</p>
+      <h2 class="display mx-auto mt-4 max-w-3xl text-4xl sm:text-6xl">Have a hard backend problem? <em class="text-accent">I'm listening.</em></h2>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href={`mailto:${profile.email}`} class="btn btn-primary">{profile.email}</a>
+        <a href={profile.whatsapp} target="_blank" rel="noopener" class="btn btn-ghost">WhatsApp ↗</a>
+        <a href={profile.phoneHref} class="btn btn-ghost">Call {profile.phone}</a>
+        <a href={profile.links.linkedin} target="_blank" rel="noopener" class="btn btn-ghost">LinkedIn ↗</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  function initTabs() {
+    const root = document.querySelector('[data-role-tabs]');
+    if (!root) return;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (t: HTMLButtonElement, focus = false) => {
+      tabs.forEach((x) => {
+        const on = x === t;
+        x.setAttribute('aria-selected', String(on));
+        x.tabIndex = on ? 0 : -1;
+        (document.getElementById(x.getAttribute('aria-controls')!) as HTMLElement).hidden = !on;
+      });
+      if (focus) t.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select(tabs[(i + 1) % tabs.length], true);
+        if (e.key === 'ArrowLeft') select(tabs[(i - 1 + tabs.length) % tabs.length], true);
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', initTabs);
+</script>

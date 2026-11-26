@@ -1,0 +1,52 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import Gallery from '@/components/Gallery.astro';
+import { url } from '@/lib/url';
+import { sortMemories } from '@/lib/life';
+
+export async function getStaticPaths() {
+  const all = sortMemories(await getCollection('life', ({ data }) => !data.draft));
+  return all.map((memory, i) => ({ params: { slug: memory.id }, props: { memory, prev: all[i - 1], next: all[i + 1] } }));
+}
+
+type Memory = CollectionEntry<'life'>;
+const { memory, prev, next } = Astro.props as { memory: Memory; prev?: Memory; next?: Memory };
+const { Content } = await render(memory);
+const m = memory.data;
+const photos = [{ src: m.cover, caption: m.coverAlt }, ...m.gallery];
+---
+
+<Base title={m.title} description={m.summary} image={m.cover.src}>
+  <article>
+    <div class="relative">
+      <Image src={m.cover} alt={m.coverAlt} widths={[800, 1400, 2000]} sizes="100vw" class="h-[62vh] min-h-[22rem] w-full object-cover" loading="eager" transition:name={`memory-${memory.id}`} />
+      <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-bg/10" />
+      <div class="absolute inset-x-0 bottom-0">
+        <div class="container-page pb-10">
+          <a href={url('/life')} class="eyebrow link-u !text-fg">← All memories</a>
+          <h1 class="display mt-4 max-w-4xl text-5xl sm:text-7xl">{m.title}</h1>
+          {m.place && <p class="mt-4 font-mono text-xs tracking-widest text-muted uppercase">{m.place}</p>}
+        </div>
+      </div>
+    </div>
+
+    <div class="container-page pt-12">
+      <p class="display max-w-3xl text-2xl leading-snug italic text-muted sm:text-3xl" data-reveal>{m.summary}</p>
+      <div class="prose-ak mt-10 max-w-3xl" data-reveal><Content /></div>
+    </div>
+
+    {photos.length > 1 && (
+      <section class="container-page pt-20">
+        <p class="eyebrow mb-6" data-reveal>Photos · {photos.length}</p>
+        <Gallery photos={photos} />
+      </section>
+    )}
+
+    <nav class="container-page mt-20 grid gap-4 sm:grid-cols-2" aria-label="More memories">
+      {prev ? <a href={url(`/life/${prev.id}`)} class="card p-6"><p class="eyebrow">← Earlier</p><p class="mt-2 font-medium">{prev.data.title}</p></a> : <span />}
+      {next && <a href={url(`/life/${next.id}`)} class="card p-6 text-right"><p class="eyebrow">Later →</p><p class="mt-2 font-medium">{next.data.title}</p></a>}
+    </nav>
+  </article>
+</Base>

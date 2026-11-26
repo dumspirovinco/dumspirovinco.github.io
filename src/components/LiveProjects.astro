@@ -1,0 +1,37 @@
+---
+// "Try it live": every project with a `live:` URL in its frontmatter shows up here automatically.
+import { getCollection } from 'astro:content';
+import { url } from '@/lib/url';
+
+const live = (await getCollection('projects', ({ data }) => !!data.live)).sort((a, b) => a.data.order - b.data.order);
+const host = (u: string) => new URL(u).host;
+---
+{live.length > 0 && (
+  <div class="grid gap-4 md:grid-cols-2">
+    {live.map((p, i) => (
+      <div class="card flex flex-col p-6 sm:p-8" data-reveal style={`--d:${i}`}>
+        <div class="flex items-center justify-between gap-3">
+          <span class="chip !border-emerald-500/40 !text-emerald-600 dark:!text-emerald-400">
+            <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span></span>
+            Live
+          </span>
+          <span class="font-mono text-xs text-faint">{host(p.data.live!)}</span>
+        </div>
+        <!-- Faux browser window -->
+        <a href={p.data.live} target="_blank" rel="noopener" class="group mt-6 block overflow-hidden rounded-2xl border border-line bg-bg" aria-label={`Open ${p.data.title} live at ${host(p.data.live!)}`}>
+          <div class="flex items-center gap-1.5 border-b border-line px-3 py-2.5">
+            <span class="size-2.5 rounded-full bg-red-400/70"></span><span class="size-2.5 rounded-full bg-amber-400/70"></span><span class="size-2.5 rounded-full bg-emerald-400/70"></span>
+            <span class="ml-3 flex-1 truncate rounded-md bg-accent-soft px-3 py-1 font-mono text-[11px] text-muted">https://{host(p.data.live!)}</span>
+          </div>
+          <div class="grid place-items-center px-6 py-12 text-center transition-colors group-hover:bg-accent-soft">
+            <p class="display text-4xl sm:text-5xl">{p.data.title}</p>
+            <p class="mt-3 max-w-sm text-sm text-muted">{p.data.tagline}</p>
+            <span class="btn btn-primary mt-6 text-sm">Open live app ↗</span>
+          </div>
+        </a>
+        {p.data.liveNote && <p class="mt-4 text-sm text-faint">{p.data.liveNote}</p>}
+        <a href={url(`/projects/${p.id}`)} class="link-u mt-4 self-start text-sm text-accent">How I built it →</a>
+      </div>
+    ))}
+  </div>
+)}

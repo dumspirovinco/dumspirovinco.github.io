@@ -1,0 +1,48 @@
+---
+// Renders work experience. Pass `role` to show only bullets tagged for that role.
+import { jobs } from '@/data/experience';
+import type { RoleId } from '@/data/roles';
+import { md } from '@/lib/url';
+interface Props { role?: RoleId; limitPerProject?: number }
+const { role, limitPerProject } = Astro.props;
+---
+<div class="grid gap-16">
+  {jobs.map((job) => (
+    <section>
+      <div class="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-5" data-reveal>
+        <div>
+          <h3 class="display text-3xl sm:text-4xl">{job.company}</h3>
+          <p class="mt-1 text-muted">{job.title}</p>
+        </div>
+        <span class="chip">{job.period}</span>
+      </div>
+      {!role && <p class="mb-10 max-w-3xl text-lg text-muted" data-reveal>{job.summary}</p>}
+      <ol class="relative grid gap-10 border-l border-line pl-6 sm:pl-10">
+        {job.projects.map((proj) => {
+          let bullets = role ? proj.bullets.filter((b) => b.roles.includes(role)) : proj.bullets;
+          if (limitPerProject) bullets = bullets.slice(0, limitPerProject);
+          if (!bullets.length) return null;
+          return (
+            <li class="relative" data-reveal>
+              <span class="absolute top-2 -left-[29px] size-2.5 rounded-full bg-accent ring-4 ring-bg sm:-left-[45px]" aria-hidden="true" />
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h4 class="text-xl font-semibold">{proj.name}</h4>
+                <span class="font-mono text-xs text-faint">{proj.period}</span>
+              </div>
+              <p class="mt-1 text-muted">{proj.tagline}</p>
+              <ul class="mt-4 grid gap-3">
+                {bullets.map((b) => (
+                  <li class="flex gap-3 text-[0.97rem] leading-relaxed text-muted">
+                    <span class="mt-[0.7em] h-px w-3 shrink-0 bg-accent" aria-hidden="true" />
+                    <span set:html={md(b.text)} />
+                  </li>
+                ))}
+              </ul>
+              <div class="mt-4 flex flex-wrap gap-1.5">{proj.stack.map((s) => <span class="chip">{s}</span>)}</div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))}
+</div>

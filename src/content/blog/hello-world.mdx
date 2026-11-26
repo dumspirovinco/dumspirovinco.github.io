@@ -1,0 +1,33 @@
+---
+title: "dum spiro, vinco: why this site exists"
+description: A home for my work, my writing, and the memories I don't want to forget.
+date: 2026-11-26
+tags: [personal, meta]
+cover: ./hello-world-cover.jpg
+coverAlt: dum spiro, vinco
+---
+
+{/* ✍️ This is a starter post. Edit it or delete it, and copy this file to start a new post. */}
+
+*Dum spiro, vinco* means "while I breathe, I conquer". It's the line I come back to when a build is red at 2 a.m. or a problem seems too big.
+
+This site has three jobs:
+
+1. **Work.** What I've built, sorted by the role you're hiring for.
+2. **Writing.** Notes on backend engineering, API gateways, billing systems, security, and whatever else I'm learning.
+3. **Life.** School days in Gorakhpur, IIT Kanpur, the AUV team, cricket, and everything after.
+
+## What to expect here
+
+Short, practical posts. For example:
+
+- How a settle outbox keeps a billing system from losing money when Redis goes down
+- Why DNS validation belongs *inside* the socket lookup if you want to stop SSRF
+- What a pgTAP test suite taught me about Row-Level Security
+
+```python
+# The smallest useful idea in billing: never add money in different currencies.
+assert invoice.currency == payment.currency, "convert first, then add"
+```
+
+More soon.

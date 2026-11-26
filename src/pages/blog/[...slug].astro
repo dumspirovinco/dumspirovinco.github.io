@@ -1,0 +1,73 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import { profile } from '@/data/profile';
+import { url, fmtDate, readingTime } from '@/lib/url';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+  return posts.map((post, i) => ({ params: { slug: post.id }, props: { post, newer: posts[i - 1], older: posts[i + 1] } }));
+}
+
+type Post = CollectionEntry<'blog'>;
+const { post, newer, older } = Astro.props as { post: Post; newer?: Post; older?: Post };
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+const d = post.data;
+---
+
+<Base title={d.title} description={d.description} image={d.cover?.src}>
+  <div class="fixed top-16 left-0 z-40 h-0.5 w-full origin-left scale-x-0 bg-accent" data-progress aria-hidden="true"></div>
+  <article class="container-page pt-16 sm:pt-24">
+    <header class="mx-auto max-w-3xl">
+      <a href={url('/blog')} class="eyebrow link-u">← All posts</a>
+      <h1 class="display mt-6 text-4xl sm:text-6xl" transition:name={`post-${post.id}`}>{d.title}</h1>
+      <p class="mt-5 text-xl text-muted">{d.description}</p>
+      <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-faint">
+        <span>{profile.name}</span><span>·</span>
+        <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time><span>·</span>
+        <span>{readingTime(post.body)} min read</span>
+        {d.tags.map((t) => <span class="chip">#{t}</span>)}
+      </div>
+    </header>
+
+    {d.cover && (
+      <div class="mx-auto mt-12 max-w-5xl overflow-hidden rounded-3xl border border-line">
+        <Image src={d.cover} alt={d.coverAlt ?? ''} widths={[800, 1400]} sizes="(min-width:1024px) 64rem, 100vw" class="w-full" loading="eager" />
+      </div>
+    )}
+
+    <div class="mx-auto mt-14 grid max-w-5xl gap-12 lg:grid-cols-[1fr_13rem]">
+      <div class="prose-ak mx-auto w-full min-w-0 max-w-3xl"><Content /></div>
+      {toc.length > 1 && (
+        <aside class="hidden h-fit lg:sticky lg:top-24 lg:block">
+          <p class="eyebrow mb-3">On this page</p>
+          <ul class="grid gap-2 border-l border-line text-sm">
+            {toc.map((h) => <li><a href={`#${h.slug}`} class="-ml-px block border-l border-transparent pl-4 text-muted hover:border-accent hover:text-fg">{h.text}</a></li>)}
+          </ul>
+        </aside>
+      )}
+    </div>
+
+    <nav class="mx-auto mt-24 grid max-w-5xl gap-4 sm:grid-cols-2" aria-label="More posts">
+      {older ? <a href={url(`/blog/${older.id}`)} class="card p-6"><p class="eyebrow">← Older</p><p class="mt-2 font-medium">{older.data.title}</p></a> : <span />}
+      {newer && <a href={url(`/blog/${newer.id}`)} class="card p-6 text-right"><p class="eyebrow">Newer →</p><p class="mt-2 font-medium">{newer.data.title}</p></a>}
+    </nav>
+  </article>
+</Base>
+
+<script>
+  function initProgress() {
+    const bar = document.querySelector<HTMLElement>('[data-progress]');
+    if (!bar) return;
+    const update = () => {
+      const h = document.documentElement;
+      const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+      bar.style.transform = `scaleX(${p})`;
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+  }
+  document.addEventListener('astro:page-load', initProgress);
+</script>

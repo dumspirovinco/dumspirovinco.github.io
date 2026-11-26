@@ -1,0 +1,97 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import { getCollection } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import ExperienceList from '@/components/ExperienceList.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { roles, type Role } from '@/data/roles';
+import { profile, education } from '@/data/profile';
+import { url } from '@/lib/url';
+
+export function getStaticPaths() {
+  return roles.map((role) => ({ params: { role: role.id }, props: { role } }));
+}
+
+const { role } = Astro.props as { role: Role };
+const all = await getCollection('projects');
+const projects = role.projects.map((slug) => all.find((p) => p.id === slug)).filter((p) => !!p);
+const hasResume = fs.existsSync(path.join(process.cwd(), 'public', 'resumes', role.resume));
+const others = roles.filter((r) => r.id !== role.id);
+---
+
+<Base title={`${role.title}`} description={`${profile.name} as a ${role.title}: ${role.pitch}`}>
+  <section class="container-page pt-16 sm:pt-24">
+    <nav class="flex gap-1 overflow-x-auto pb-2" aria-label="Switch role" data-reveal>
+      {roles.map((r) => (
+        <a href={url(`/roles/${r.id}`)} class:list={['shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition-colors', r.id === role.id ? 'border-fg bg-fg text-bg' : 'border-line text-muted hover:text-fg']} aria-current={r.id === role.id ? 'page' : undefined}>{r.label}</a>
+      ))}
+    </nav>
+
+    <div class="mt-12 grid gap-12 lg:grid-cols-[1.5fr_1fr]">
+      <div>
+        <p class="eyebrow" data-reveal>Viewing {profile.name} as</p>
+        <h1 class="display mt-4 text-5xl sm:text-7xl" transition:name={`role-${role.id}`} data-reveal style="--d:1">{role.title}</h1>
+        <p class="display mt-6 text-2xl italic text-accent" data-reveal style="--d:2">{role.pitch}</p>
+        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted" data-reveal style="--d:3">{role.summary}</p>
+        <div class="mt-8 flex flex-wrap gap-3" data-reveal style="--d:4">
+          {hasResume && <a href={url(`/resumes/${role.resume}`)} class="btn btn-primary" download>Download {role.label} resume (PDF)</a>}
+          <a href={`mailto:${profile.email}?subject=${encodeURIComponent(`${role.title} opportunity`)}`} class:list={['btn', hasResume ? 'btn-ghost' : 'btn-primary']}>Email me about a {role.label} role</a>
+          <a href={profile.whatsapp} target="_blank" rel="noopener" class="btn btn-ghost">WhatsApp ↗</a>
+        </div>
+      </div>
+
+      <aside class="card h-fit p-6 sm:p-7" data-reveal style="--d:2">
+        <p class="eyebrow mb-5">Skills for this role</p>
+        <dl class="grid gap-5">
+          {role.skills.map((g) => (
+            <div>
+              <dt class="mb-2 text-sm font-semibold">{g.group}</dt>
+              <dd class="flex flex-wrap gap-1.5">{g.items.map((s) => <span class="chip">{s}</span>)}</dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="container-page pt-24">
+    <p class="eyebrow mb-3" data-reveal>Relevant experience</p>
+    <h2 class="display mb-12 text-4xl sm:text-5xl" data-reveal>What I've done that matters for <em class="text-accent">{role.label}</em>.</h2>
+    <ExperienceList role={role.id} />
+  </section>
+
+  {projects.length > 0 && (
+    <section class="container-page pt-24">
+      <p class="eyebrow mb-3" data-reveal>Relevant projects</p>
+      <h2 class="display mb-10 text-4xl sm:text-5xl" data-reveal>Built on my own time.</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        {projects.map((p, i) => <ProjectCard project={p} i={i} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="container-page pt-24">
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="card p-7" data-reveal>
+        <p class="eyebrow mb-5">Education</p>
+        <ul class="grid gap-4">
+          {education.map((e) => (
+            <li class="flex items-baseline justify-between gap-4">
+              <span><span class="font-medium">{e.school}</span><br /><span class="text-sm text-muted">{e.degree}</span></span>
+              <span class="shrink-0 font-mono text-sm text-accent">{e.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="card p-7" data-reveal style="--d:1">
+        <p class="eyebrow mb-5">Also view me as</p>
+        <ul class="grid gap-2">
+          {others.map((r) => (
+            <li><a href={url(`/roles/${r.id}`)} class="group flex items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-accent-soft"><span>{r.title}</span><span class="text-faint transition-transform group-hover:translate-x-1">→</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>

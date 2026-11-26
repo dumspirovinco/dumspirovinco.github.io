@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import LiveProjects from '@/components/LiveProjects.astro';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const groups = [
+  { kind: 'product', title: 'Products I built on my own', eyebrow: 'Founder / sole developer' },
+  { kind: 'work', title: 'Built at work', eyebrow: 'Timble Technologies' },
+  { kind: 'academic', title: 'Research & academic', eyebrow: 'IIT Kanpur' },
+] as const;
+---
+
+<Base title="Projects" description="Products, work projects and research by Aman Kashyap: TRIAD, Neeche, RevvIT, RAG agents, PINNs and more.">
+  <section class="container-page pt-16 sm:pt-24">
+    <p class="eyebrow" data-reveal>Projects</p>
+    <h1 class="display mt-4 max-w-4xl text-5xl sm:text-7xl" data-reveal style="--d:1">Things I've <em class="text-accent">made.</em></h1>
+  </section>
+
+  {projects.some((p) => p.data.live) && (
+    <section class="container-page pt-16">
+      <div class="mb-8 flex items-baseline justify-between gap-4 border-b border-line pb-4" data-reveal>
+        <h2 class="display text-3xl">Live now. Try them.</h2>
+        <span class="eyebrow">Hosted & running</span>
+      </div>
+      <LiveProjects />
+    </section>
+  )}
+
+  {groups.map((g) => {
+    const items = projects.filter((p) => p.data.kind === g.kind);
+    return items.length > 0 && (
+      <section class="container-page pt-20">
+        <div class="mb-8 flex items-baseline justify-between gap-4 border-b border-line pb-4" data-reveal>
+          <h2 class="display text-3xl">{g.title}</h2>
+          <span class="eyebrow">{g.eyebrow}</span>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+          {items.map((p, i) => <ProjectCard project={p} i={i} />)}
+        </div>
+      </section>
+    );
+  })}
+</Base>
